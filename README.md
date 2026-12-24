@@ -17,7 +17,7 @@ A small, calm desktop IDE for macOS, Windows and Linux.
 
 </div>
 
-I made Quillon because I wanted an editor that starts with just my code, finds everything from one box, and lets me check what a coding agent did before I keep it. It is built with Tauri, Svelte and CodeMirror.
+I made Quillon because I wanted an editor that starts with just my code, finds everything from one box, and lets me check what a coding agent did before I keep it. It is built with Tauri, Svelte and CodeMirror. The Mac app is 8.4 MB.
 
 Nothing you type is sent anywhere by Quillon itself: there is no account and no telemetry.
 
@@ -138,6 +138,8 @@ Version 0.1.0:
 | The Go, Swift, HTML, CSS and JSON servers | |
 | Very large projects | |
 | Screen readers | |
+
+On my Mac (M4, 16 GB) the release build shows a small project about 1 second after it starts, and 1.9 seconds the very first time. With one file open it uses about 225 MB of memory, web view included.
 
 The pictures show the real interface with a small test project. The agent's answer in them is scripted.
 
