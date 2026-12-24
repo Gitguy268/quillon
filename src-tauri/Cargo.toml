@@ -1,0 +1,40 @@
+[package]
+name = "quillon"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["Lucas Van De Weerd"]
+description = "A small, calm desktop IDE"
+repository = "https://github.com/Gitguy268/quillon"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2.13"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+notify = "9"
+ignore = "0.4"
+grep-regex = "0.1"
+grep-searcher = "0.1"
+portable-pty = "0.9"
+tempfile = "3"
+trash = "5"
+ureq = { version = "3", default-features = false, features = ["json"] }
+which = "8"
+
+[features]
+# Lets tests/app.mjs drive the real window. Never part of a release build.
+e2e = []
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
