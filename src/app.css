@@ -165,7 +165,8 @@ aside { display: flex; flex-direction: column; flex: none; min-width: 0; }
 .cm-editor .cm-changedLineGutter { background: var(--green) !important; }
 .cm-editor .cm-deletedLineGutter { background: var(--red) !important; }
 .cm-editor .cm-collapsedLines { background: var(--steel) !important; color: var(--mute); font: 12px var(--ui); padding: 4px 12px; }
-.cm-editor .cm-chunkButtons { inset-inline-end: 12px; display: flex; gap: 4px; top: 2px; }
+/* Stays at the visible edge, also when a long line makes the text wider than the window. */
+.cm-editor .cm-deletedChunk .cm-chunkButtons { position: sticky; right: 12px; width: max-content; height: 0; margin-left: auto; display: flex; align-items: flex-start; gap: 4px; z-index: 1; }
 .cm-editor button.chunk { font: 600 12px var(--ui); padding: 2px 10px; min-height: 22px; margin: 0; border: 1px solid var(--edge); background: var(--raised); color: var(--ink); border-radius: 6px; }
 .cm-editor button.chunk.accept { background: var(--peacock); border-color: var(--peacock); color: var(--main-ink); }
 

@@ -1,0 +1,16 @@
+Quillon
+Copyright (c) 2026 Lucas Van De Weerd. MIT licence, see LICENSE.
+
+src-tauri/src/terminal.rs is adapted from the session host of Glyphium
+(https://github.com/Gitguy268/glyphium), MIT, same author.
+
+Fonts, both under the SIL Open Font License 1.1: Schibsted Grotesk and Commit Mono.
+Their copyright lines and licence, and those of the libraries in the app, are in
+THIRD-PARTY-LICENSES.txt.
+
+Not part of Quillon, and downloaded only when you ask for it:
+- the adapters for Claude Code and Codex, from the Agent Client Protocol project
+- the model qwen2.5-coder:1.5b-base (Alibaba Cloud, Apache-2.0), through Ollama
+
+Claude Code, Codex, opencode and Ollama are the work of their owners. Quillon is
+not affiliated with any of them.

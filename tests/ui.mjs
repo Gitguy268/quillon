@@ -85,6 +85,12 @@ const tests = {
     assert.deepEqual(await page.evaluate(() => window.lastPrompt.map((b) => b.type)), ['text', 'resource_link'])
     const undo = page.locator('.page:not([hidden]) button.chunk.reject')
     await until(async () => (await undo.count()) === 2, 'two changes')
+    await page.setViewportSize({ width: 900, height: 800 })
+    const editor = await page.locator('.page:not([hidden]) .cm-scroller').boundingBox()
+    for (const b of await undo.all()) {
+      const at = await b.boundingBox()
+      assert.ok(at.x + at.width <= editor.x + editor.width, 'buttons are in view beside a long line')
+    }
     const [a, b] = [await undo.nth(0).boundingBox(), await undo.nth(1).boundingBox()]
     assert.ok(b.y - a.y > 100, 'buttons sit beside their own change')
     await undo.nth(0).click()

@@ -1,0 +1,18 @@
+name: Something went wrong
+description: A part of Quillon that does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got. Issues are public, so only share code you may share.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: System and version of Quillon
+      placeholder: Windows 11, Quillon 0.1.0
+    validations:
+      required: true

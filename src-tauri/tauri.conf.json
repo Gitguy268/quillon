@@ -35,6 +35,7 @@
     "category": "DeveloperTool",
     "copyright": "Copyright (c) 2026 Lucas Van De Weerd",
     "shortDescription": "A small, calm desktop IDE",
+    "resources": { "../LICENSE": "LICENSE", "../NOTICE": "NOTICE", "../THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt" },
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "macOS": { "minimumSystemVersion": "13.0", "signingIdentity": "-" }
   }
