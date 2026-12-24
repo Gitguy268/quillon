@@ -115,6 +115,10 @@ async function inside(withServer) {
       await until('error shown', () => $('.status .errors')?.textContent.includes('1 error'), 40000)
       done('language server')
     }
+    // Typed right before quitting, too late for saving by itself.
+    await open('README.md')
+    $('.page:not([hidden]) .cm-content').focus()
+    document.execCommand('insertText', false, 'Last words. ')
     if (errors.length) throw new Error(errors.join('\n'))
     await invoke('e2e_done', { result: JSON.stringify({ ok: true, steps }) })
   } catch (e) {
@@ -144,7 +148,8 @@ const result = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : { ok: f
 console.log(result)
 if (result.ok) {
   assert.equal(git('log', '-1', '--format=%s').trim(), 'From the window')
-  assert.equal(git('status', '--short'), '')
+  assert.equal(git('status', '--short').trim(), 'M README.md')
+  assert.match(readFileSync(join(project, 'README.md'), 'utf8'), /Last words\. /)
 }
 rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 process.exit(result.ok ? 0 : 1)

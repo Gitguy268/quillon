@@ -17,12 +17,23 @@ fn stop_everything(app: &AppHandle) {
     terminal::close_all(&app.state::<terminal::Terminals>());
 }
 
-/// The standard macOS menu without "Close Window": Cmd+W closes a tab here.
+/// Closes the window the way its close button does, so unsaved text is saved or asked about.
+#[cfg(any(target_os = "macos", feature = "e2e"))]
+fn quit(app: &AppHandle) {
+    match app.get_webview_window("main") {
+        Some(w) => drop(w.close()),
+        None => app.exit(0),
+    }
+}
+
+/// The standard macOS menu without "Close Window", because Cmd+W closes a tab here, and with a
+/// Quit that does not skip saving.
 #[cfg(target_os = "macos")]
 fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
-    use tauri::menu::{MenuBuilder, SubmenuBuilder};
+    use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
+    let quit = MenuItemBuilder::with_id("quit", "Quit Quillon").accelerator("Cmd+Q").build(app)?;
     MenuBuilder::new(app)
-        .item(&SubmenuBuilder::new(app, "Quillon").about(None).separator().services().separator().hide().hide_others().show_all().separator().quit().build()?)
+        .item(&SubmenuBuilder::new(app, "Quillon").about(None).separator().services().separator().hide().hide_others().show_all().separator().item(&quit).build()?)
         .item(&SubmenuBuilder::new(app, "Edit").undo().redo().separator().cut().copy().paste().select_all().build()?)
         .item(&SubmenuBuilder::new(app, "Window").minimize().maximize().fullscreen().build()?)
         .build()
@@ -33,7 +44,8 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
 #[tauri::command]
 fn e2e_done(app: AppHandle, result: String) {
     std::fs::write(std::env::var("QUILLON_E2E_OUT").unwrap(), result).unwrap();
-    app.exit(0);
+    // Ends as a person would, so the test also covers the last save.
+    quit(&app);
 }
 
 fn main() {
@@ -87,7 +99,11 @@ fn main() {
             e2e_done,
         ]);
     #[cfg(target_os = "macos")]
-    let app = app.menu(menu);
+    let app = app.menu(menu).on_menu_event(|app, event| {
+        if event.id() == "quit" {
+            quit(app);
+        }
+    });
     #[cfg(feature = "e2e")]
     let app = app.on_page_load(|view, load| {
         if load.event() == tauri::webview::PageLoadEvent::Finished {

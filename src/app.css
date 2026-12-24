@@ -222,6 +222,7 @@ aside.agent .panel-head .icon { margin-left: auto; }
 .thought p { white-space: pre-wrap; padding-top: 4px; }
 .step { display: flex; gap: 10px; color: var(--ink-soft); font: 12.5px/1.5 var(--code); }
 .step span { flex: 1; overflow-wrap: anywhere; }
+.step small { font-size: inherit; color: var(--mute); margin-left: 8px; white-space: pre-wrap; }
 .step[data-status='failed'] em { color: var(--red); }
 .plan { padding-left: 1.6em; }
 .plan li[data-status='completed'] { color: var(--mute); text-decoration: line-through; }

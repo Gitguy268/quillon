@@ -129,8 +129,8 @@ function mergeButton(type: 'accept' | 'reject', action: (e: MouseEvent) => void)
   const b = document.createElement('button')
   b.className = 'chunk ' + type
   b.textContent = type === 'accept' ? 'Keep' : 'Undo'
-  b.onmousedown = action
-  // Reached with the keyboard, there is no mouse press.
-  b.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), action(new MouseEvent('mousedown')))
+  b.onclick = action
+  // Keeps the cursor in the text.
+  b.onmousedown = (e) => e.preventDefault()
   return b
 }

@@ -296,6 +296,8 @@ export function start() {
     clearTimeout(listing)
     listing = setTimeout(() => void listFiles().catch(() => {}), 500)
   })
+  // Another program, such as a compiler, may be about to read the files.
+  window.addEventListener('blur', () => settings.autosave && void saveAll())
   void getCurrentWindow().onCloseRequested(async (e) => {
     if (!project.tabs.some((t) => t.dirty)) return
     e.preventDefault()

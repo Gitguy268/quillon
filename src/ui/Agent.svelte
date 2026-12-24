@@ -69,7 +69,7 @@
     {:else if item.kind === 'plan'}
       <ol class="plan">{#each item.entries as p, n (n)}<li data-status={p.status}>{p.content}</li>{/each}</ol>
     {:else}
-      <div class="step" data-status={item.status}><span>{item.title}</span><em>{marks[item.status] ?? ''}</em></div>
+      <div class="step" data-status={item.status}><span>{item.title}{#if item.detail && !item.title.includes(item.detail)}<small>{item.detail}</small>{/if}</span><em>{marks[item.status] ?? ''}</em></div>
     {/if}
   {/each}
   {#each agent.permissions as p (p)}

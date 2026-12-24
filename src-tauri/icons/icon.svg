@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Quillon</title>
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3c4b"/><stop offset="1" stop-color="#17222c"/></linearGradient>
+    <linearGradient id="temper" x1="0" x2="1"><stop offset="0" stop-color="#e8bb52"/><stop offset=".36" stop-color="#d9773a"/><stop offset=".68" stop-color="#9a5cc4"/><stop offset="1" stop-color="#4f9be0"/></linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#steel)"/>
+  <!-- A sword standing on its point, and a text cursor: the guard is the bar across it. -->
+  <path d="M456 440h112v300l-56 92-56-92z" fill="#e6edf2"/>
+  <path d="M512 440h56v300l-56 92z" fill="#b4c4d0"/>
+  <rect x="488" y="262" width="48" height="120" fill="#8296a5"/>
+  <circle cx="512" cy="232" r="48" fill="#e6edf2"/>
+  <path d="M268 352c0-22 18-34 38-28 70 22 136 32 206 32s136-10 206-32c20-6 38 6 38 28v40c0 24-14 38-38 42-70 12-136 16-206 16s-136-4-206-16c-24-4-38-18-38-42z" fill="url(#temper)"/>
+</svg>

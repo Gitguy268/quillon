@@ -117,7 +117,10 @@
       if (cmd === 'plugin:event|listen') { (listeners[args.event] ??= []).push(args.handler); return args.handler }
       if (cmd.startsWith('plugin:')) return null
       await new Promise((r) => setTimeout(r, 2))
-      return run[cmd]?.(args) ?? null
+      const result = run[cmd]?.(args) ?? null
+      // A slow answer describes the moment it was made, as it would for real.
+      if (window.slow?.[cmd]) await new Promise((r) => setTimeout(r, window.slow[cmd]))
+      return result
     },
   }
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} }

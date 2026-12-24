@@ -107,6 +107,18 @@ const tests = {
     await until(async () => (await file(page, 'src/basket.ts')) === before && (await file(page, 'src/basket.test.ts')) === undefined, 'all back')
     await until(async () => !(await page.locator('.page:not([hidden]) .cm-content').textContent()).includes('return 0'), 'editor follows')
   },
+  async 'a slow check does not bring back a file that was undone'({ page }) {
+    await open(page, 'basket.ts')
+    await page.keyboard.press('Meta+j')
+    await askAgent(page)
+    await page.evaluate(() => {
+      window.slow = { snapshot_changes: 600 }
+      window.outside('README.md', 'agent was here')
+    })
+    await page.locator('.review li').filter({ hasText: 'basket.test.ts' }).getByRole('button', { name: 'Undo' }).click()
+    await page.locator('.review li').filter({ hasText: 'basket.ts' }).getByRole('button', { name: 'Undo' }).click()
+    await until(async () => (await page.locator('.review li').allTextContents()).join().startsWith('README.md') && (await page.locator('.review li').count()) === 1, 'only the README is left')
+  },
   async 'keeping everything starts the next question from there'({ page }) {
     await open(page, 'basket.ts')
     await page.keyboard.press('Meta+j')
@@ -168,6 +180,20 @@ const tests = {
     await page.reload()
     await page.waitForFunction(() => document.querySelectorAll('.tab').length === 2)
     assert.equal(await page.locator('.status .path').textContent(), 'src/apple.ts')
+  },
+  async 'new file and rename take the typed name'({ page }) {
+    await open(page, 'README.md')
+    await page.keyboard.press('Meta+n')
+    await page.keyboard.type('notes/todo.md')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.querySelector('.status .path')?.textContent === 'notes/todo.md')
+    await page.keyboard.press('Meta+b')
+    await page.getByRole('treeitem', { name: 'todo.md' }).click({ button: 'right' })
+    await page.getByRole('option', { name: 'Rename or move' }).click()
+    await page.keyboard.type('notes/done')
+    await page.keyboard.press('Enter')
+    await until(async () => (await file(page, 'notes/done.md')) === '', 'renamed, ending kept')
+    await page.waitForFunction(() => document.querySelector('.status .path')?.textContent === 'notes/done.md')
   },
   async 'changes: compare, write a message, commit'({ page }) {
     await open(page, 'README.md')

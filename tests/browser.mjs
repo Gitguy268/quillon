@@ -22,6 +22,8 @@ export async function start() {
       res.writeHead(404).end()
     }
   })
+  // WebKit reuses idle connections that Node is just closing.
+  server.keepAliveTimeout = 60000
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const browser = await webkit.launch()
   const url = `http://127.0.0.1:${server.address().port}/`
@@ -44,6 +46,6 @@ export async function start() {
       await page.goto(url)
       return { page, errors, context }
     },
-    stop: async () => (await browser.close(), server.close()),
+    stop: async () => (await browser.close(), server.close(), server.closeAllConnections()),
   }
 }

@@ -1,5 +1,4 @@
 /** Grey suggestions from the local model. Tab takes one, Escape or typing on dismisses it. */
-import { completionStatus } from '@codemirror/autocomplete'
 import { type Extension, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, EditorView, keymap, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
 import { api } from './api'
@@ -76,7 +75,7 @@ const asker = ViewPlugin.fromClass(
         return this.later(view)
       }
       const rest = trim(text, after)
-      if (rest.trim() && view.state.doc === state.doc && view.state.selection.main.head === head && !completionStatus(view.state)) {
+      if (rest.trim() && view.state.doc === state.doc && view.state.selection.main.head === head) {
         view.dispatch({ effects: setGhost.of({ pos: head, text: rest }) })
       }
     }
@@ -88,7 +87,8 @@ const asker = ViewPlugin.fromClass(
 
 const accept = (view: EditorView) => {
   const g = view.state.field(ghost)
-  if (!g || completionStatus(view.state) === 'active') return false
+  // Tab takes this one; Enter takes the choice in the completion list, if that is open too.
+  if (!g) return false
   view.dispatch({ changes: { from: g.pos, insert: g.text }, selection: { anchor: g.pos + g.text.length }, userEvent: 'input.complete' })
   return true
 }

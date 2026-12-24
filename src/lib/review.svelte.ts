@@ -93,6 +93,12 @@ export function finish() {
   agreed.clear()
 }
 
+/** Looks once more: a check that was already under way may have listed the file again. */
+async function decided() {
+  await look()
+  finish()
+}
+
 /** Called by the editor: a Keep or Undo beside a change, or an edit by hand. */
 export function reviewed(tab: Tab, u: ViewUpdate) {
   const kept = getOriginalDoc(u.state)
@@ -103,17 +109,20 @@ export function reviewed(tab: Tab, u: ViewUpdate) {
   // The editor cannot be changed from inside its own update.
   queueMicrotask(async () => {
     settled(path)
-    if (await save(tab)) finish()
+    if (await save(tab)) await decided()
   })
 }
 
-export async function keep(file: Change) {
+export async function keep(...files: Change[]) {
+  for (const f of files) await agree(f)
+  await decided()
+}
+async function agree(file: Change) {
   const tab = project.tabs.find((t) => rel(t.path) === file.path)
   if (tab?.dirty) await save(tab)
   const now = await textNow(file.path)
   agreed.set(file.path, now)
   settled(file.path)
-  finish()
 }
 
 export async function undo(file: Change) {
@@ -136,12 +145,10 @@ export async function undo(file: Change) {
       await refresh(tab)
     }
   })
-  finish()
+  await decided()
 }
 
-export async function keepAll() {
-  for (const f of [...review.files]) await keep(f)
-}
+export const keepAll = () => keep(...review.files)
 
 export async function undoAll() {
   const n = review.files.length

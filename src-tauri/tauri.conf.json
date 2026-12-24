@@ -31,7 +31,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg", "nsis", "deb", "appimage"],
+    "targets": "all",
     "category": "DeveloperTool",
     "copyright": "Copyright (c) 2026 Lucas Van De Weerd",
     "shortDescription": "A small, calm desktop IDE",

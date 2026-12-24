@@ -6,12 +6,13 @@
   let box = $state<HTMLDialogElement>()
   $effect(() => {
     if (!ui.question || !box) return
-    value = ui.question.input ?? ''
+    const start = ui.question.input ?? ''
+    value = start
     box.showModal()
     const field = box.querySelector('input')
     field?.focus()
     // For a file name, only the part before the ending is what people usually change.
-    field?.setSelectionRange(0, /[^/]\.\w+$/.test(value) ? value.lastIndexOf('.') : value.length)
+    field?.setSelectionRange(0, /[^/]\.\w+$/.test(start) ? start.lastIndexOf('.') : start.length)
   })
   const answer = (v: string | null) => ui.question?.answer(v)
 </script>
