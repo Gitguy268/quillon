@@ -58,6 +58,11 @@ impl Store<'_> {
         Ok(String::from_utf8_lossy(&run(self.git(&["write-tree"])?)?).trim().to_string())
     }
 
+    /// Drops copies from old turns. The latest ones stay, because the store's index lists them.
+    fn clean(&self) -> Res<()> {
+        run(self.git(&["prune", "--expire=1.month.ago"])?).map(drop)
+    }
+
     fn changes(&self, base: &str) -> Res<Vec<Change>> {
         let now = self.take()?;
         let out = run(self.git(&["diff-tree", "-r", "-z", "--no-renames", "--name-status", base, &now])?)?;
@@ -103,7 +108,11 @@ pub struct Change {
 pub fn snapshot_take(app: AppHandle, ws: State<Workspace>) -> Res<String> {
     let root = ws.trusted_root()?;
     let _one = BUSY.lock().unwrap();
-    store(&app, &root)?.take()
+    let store = store(&app, &root)?;
+    let base = store.take()?;
+    // Not worth stopping a turn for: the next one tries again.
+    let _ = store.clean();
+    Ok(base)
 }
 
 #[tauri::command(async)]
@@ -165,5 +174,29 @@ mod tests {
         assert_eq!(s.original(&base, "a.txt").unwrap().unwrap(), b"one\r\ntwo\n");
         assert_eq!(s.original(&base, "new file.txt").unwrap(), None);
         assert!(!root.join(".git").exists());
+    }
+
+    #[test]
+    fn old_copies_are_cleaned_up() {
+        let (project, data) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let s = Store { root: project.path(), dir: data.path().join("store") };
+        let file = project.path().join("a.txt");
+        std::fs::write(&file, "first").unwrap();
+        let first = s.take().unwrap();
+        std::fs::write(&file, "second version").unwrap();
+        let second = s.take().unwrap();
+        assert_eq!(s.original(&first, "a.txt").unwrap().unwrap(), b"first");
+
+        let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(60 * 24 * 3600);
+        for e in ignore::WalkBuilder::new(s.dir.join("objects")).build().flatten().filter(|e| e.path().is_file()) {
+            #[cfg(unix)]
+            std::fs::set_permissions(e.path(), std::os::unix::fs::PermissionsExt::from_mode(0o644)).unwrap();
+            let Ok(f) = std::fs::File::options().write(true).open(e.path()) else { return }; // Read-only on Windows.
+            f.set_modified(long_ago).unwrap();
+        }
+        assert_eq!(s.take().unwrap(), second);
+        s.clean().unwrap();
+        assert!(s.original(&first, "a.txt").is_err());
+        assert_eq!(s.original(&second, "a.txt").unwrap().unwrap(), b"second version");
     }
 }
