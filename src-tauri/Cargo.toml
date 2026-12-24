@@ -8,10 +8,10 @@ description = "A small, calm desktop IDE"
 repository = "https://github.com/Gitguy268/quillon"
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = "2.13"
+tauri = { version = "2.13", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }

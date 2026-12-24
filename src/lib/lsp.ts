@@ -1,7 +1,8 @@
 /** Connects editors to language servers: completion, errors, hover, definitions, rename. */
 import { findReferencesKeymap, formatKeymap, hoverTooltips, jumpToDefinition, jumpToDefinitionKeymap, LSPClient, LSPPlugin, serverCompletion, serverDiagnostics, signatureHelp, Workspace, type WorkspaceFile } from '@codemirror/lsp-client'
 import { type ChangeSet, type Extension, Prec, Text, type TransactionSpec } from '@codemirror/state'
-import { EditorView, keymap } from '@codemirror/view'
+import { EditorView, keymap, ViewPlugin, type ViewUpdate } from '@codemirror/view'
+import { type Diagnostic, setDiagnostics } from '@codemirror/lint'
 import DOMPurify from 'dompurify'
 import { api } from './api'
 import { fromUri, toUri } from './paths'
@@ -91,8 +92,9 @@ async function startServer(server: string): Promise<LSPClient | null> {
   try {
     handle = await api.startProcess('server', server, (m) => {
       if (m.kind === 'exit') {
+        const worked = helpState[server]?.state === 'ready'
         client?.disconnect()
-        if (project.folder === folder) helpState[server] = { state: 'stopped', reason: m.reason }
+        if (project.folder === folder) helpState[server] = { state: worked ? 'stopped' : 'failed', reason: m.reason }
         return
       }
       const parsed = JSON.parse(m.text)
@@ -101,7 +103,7 @@ async function startServer(server: string): Promise<LSPClient | null> {
       else for (const l of listeners) l(m.text)
     })
   } catch (e) {
-    helpState[server] = message(e) === 'not installed' ? { state: 'missing' } : { state: 'stopped', reason: message(e) }
+    helpState[server] = message(e) === 'not installed' ? { state: 'missing' } : { state: 'failed', reason: message(e) }
     return null
   }
   // Messages are sent one after another; two at once could arrive in the wrong order.
@@ -118,6 +120,7 @@ async function startServer(server: string): Promise<LSPClient | null> {
       serverDiagnostics(),
       keymap.of([...formatKeymap, ...jumpToDefinitionKeymap, ...findReferencesKeymap, { key: 'F2', run: (v) => (void renameSymbol(v), true) }]),
       Prec.high(EditorView.domEventHandlers({ mousedown: followClick })),
+      askForErrors,
       EditorView.updateListener.of((u) => u.transactions.length && status.count(u.view)),
     ],
   }).connect({
@@ -128,10 +131,53 @@ async function startServer(server: string): Promise<LSPClient | null> {
   helpState[server] = { state: 'starting' }
   client.initializing.then(
     () => (helpState[server] = { state: 'ready' }),
-    (e) => (helpState[server] = { state: 'stopped', reason: message(e) }),
+    (e) => (helpState[server] = { state: 'failed', reason: message(e) }),
   )
   return client
 }
+
+interface Reported { range: { start: Point; end: Point }; severity?: number; message: string; source?: string }
+const severities: Diagnostic['severity'][] = ['error', 'error', 'warning', 'info', 'hint']
+/** Servers that claimed to answer this but don't; they send their errors unasked. */
+const silent = new WeakSet<LSPClient>()
+
+/** Some servers, TypeScript 7 for one, only report errors when asked. The library doesn't ask. */
+const askForErrors = ViewPlugin.fromClass(
+  class {
+    timer: ReturnType<typeof setTimeout> | undefined
+    constructor(view: EditorView) {
+      this.later(view, 0)
+    }
+    update(u: ViewUpdate) {
+      // Also on focus: an edit in another file may have fixed or caused errors here.
+      if (u.docChanged || (u.focusChanged && u.view.hasFocus)) this.later(u.view, 400)
+    }
+    later(view: EditorView, wait: number) {
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => void this.ask(view), wait)
+    }
+    async ask(view: EditorView) {
+      const plugin = LSPPlugin.get(view)
+      if (!plugin) return
+      const { client, uri } = plugin
+      await client.initializing.catch(() => {})
+      if (!client.serverCapabilities?.diagnosticProvider || silent.has(client)) return
+      client.sync()
+      const { doc } = view.state
+      try {
+        const r = await client.request<unknown, { items?: Reported[] } | null>('textDocument/diagnostic', { textDocument: { uri } })
+        if (!r?.items || view.state.doc !== doc) return
+        const found = r.items.map((d) => ({ from: position(doc, d.range.start), to: position(doc, d.range.end), severity: severities[d.severity ?? 1], message: d.message }))
+        view.dispatch(setDiagnostics(view.state, found.sort((a, b) => a.from - b.from)))
+      } catch (e) {
+        if ((e as { code?: number }).code === -32601) silent.add(client)
+      }
+    }
+    destroy() {
+      clearTimeout(this.timer)
+    }
+  },
+)
 
 function followClick(e: MouseEvent, view: EditorView) {
   if (!(e.metaKey || e.ctrlKey) || e.altKey || e.button) return false

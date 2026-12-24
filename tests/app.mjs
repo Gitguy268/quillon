@@ -7,7 +7,8 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { files } from './demo.mjs'
 
 const [program, flag] = process.argv.slice(2)
@@ -30,6 +31,9 @@ git('commit', '-q', '-m', 'Start')
 async function inside(withServer) {
   const invoke = window.__TAURI_INTERNALS__.invoke
   const steps = {}
+  const errors = []
+  window.addEventListener('error', (e) => errors.push(e.error?.stack ?? e.message))
+  window.addEventListener('unhandledrejection', (e) => errors.push(e.reason?.stack ?? String(e.reason)))
   let last = performance.now()
   const done = (name) => {
     steps[name] = Math.round(performance.now() - last)
@@ -42,7 +46,7 @@ async function inside(withServer) {
       if (v) return v
       await new Promise((r) => setTimeout(r, 25))
     }
-    throw new Error('Never happened: ' + what + '. Notes: ' + [...document.querySelectorAll('.note p')].map((n) => n.textContent).join(' | '))
+    throw new Error('Never happened: ' + what + '. Notes: ' + [...document.querySelectorAll('.note p')].map((n) => n.textContent).join(' | ') + '\nErrors: ' + errors.join('\n') + '\nOn screen: ' + document.body.innerText.slice(0, 1500))
   }
   const $ = (s) => document.querySelector(s)
   const mac = navigator.userAgent.includes('Mac')
@@ -56,6 +60,8 @@ async function inside(withServer) {
   const open = async (name) => {
     key('p', 'KeyP')
     fill(await until('search box', () => $('.palette input')), name)
+    // The list redraws a moment after typing.
+    await new Promise((r) => setTimeout(r, 50))
     ;(await until(name + ' found', () => [...document.querySelectorAll('.row')].find((r) => r.textContent.includes(name.split('/').at(-1))))).click()
     await until(name + ' open', () => $('.status .path')?.textContent.endsWith(name) && $('.page:not([hidden]) .cm-content'))
   }
@@ -98,6 +104,7 @@ async function inside(withServer) {
     done('snapshot')
 
     $('[aria-label="Show or hide changes"]').click()
+    await until('both files listed', () => document.querySelectorAll('.changed li').length === 2)
     fill(await until('message field', () => $('.commit textarea')), 'From the window')
     ;(await until('commit button', () => button('Commit all'))).click()
     await until('all committed', () => $('.changed')?.textContent.includes('Everything is committed'))
@@ -108,7 +115,8 @@ async function inside(withServer) {
       await until('error shown', () => $('.status .errors')?.textContent.includes('1 error'), 40000)
       done('language server')
     }
-    await invoke('e2e_done', { result: JSON.stringify({ ok: true, steps, body: document.fonts.check("13px 'Commit Mono'") }) })
+    if (errors.length) throw new Error(errors.join('\n'))
+    await invoke('e2e_done', { result: JSON.stringify({ ok: true, steps }) })
   } catch (e) {
     await invoke('e2e_done', { result: JSON.stringify({ ok: false, error: String(e?.message ?? e), steps }) })
   }
@@ -123,6 +131,8 @@ mkdirSync(home)
 const env = {
   ...process.env, QUILLON_E2E_SCRIPT: script, QUILLON_E2E_OUT: out, HOME: home, CFFIXED_USER_HOME: home, APPDATA: join(home, 'Roaming'), LOCALAPPDATA: join(home, 'Local'), SHELL: process.env.SHELL ?? '/bin/sh',
   CARGO_HOME: process.env.CARGO_HOME ?? join(homedir(), '.cargo'), RUSTUP_HOME: process.env.RUSTUP_HOME ?? join(homedir(), '.rustup'),
+  // Quillon's own copy of TypeScript, for the language server step.
+  PATH: fileURLToPath(new URL('../node_modules/.bin', import.meta.url)) + delimiter + process.env.PATH,
 }
 for (const k of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME']) delete env[k]
 const child = spawn(program, [project], { env, stdio: ['ignore', 'inherit', 'inherit'] })

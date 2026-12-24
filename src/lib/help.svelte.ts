@@ -1,6 +1,6 @@
 import { platform } from './run'
 
-export type HelpState = { state: 'starting' | 'ready' | 'missing' } | { state: 'stopped'; reason: string }
+export type HelpState = { state: 'starting' | 'ready' | 'missing' } | { state: 'stopped' | 'failed'; reason: string }
 /** Per language server, for the status line. */
 export const helpState = $state<Record<string, HelpState>>({})
 

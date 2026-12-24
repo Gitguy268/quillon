@@ -21,11 +21,17 @@
     forget(s)
     for (const t of project.tabs) if (kindOf(t.path)?.[0] === s) await connectHelp(t)
   }
-  async function install() {
+  async function install(reason = '') {
     const s = server!
     const command = installCommand[s]
-    if (!command) return note(`There is no simple installer for ${serverNames[s]} help on this system.`)
-    if (!(await ask({ title: `Install ${serverNames[s]} help?`, body: `This runs in a terminal here:\n${command}`, choices: [{ label: 'Install', value: 'yes', kind: 'main' }] }))) return
+    if (!command) return note(`There is no simple installer for ${serverNames[s]} help on this system. ${reason}`)
+    const answer = await ask({
+      title: `Install ${serverNames[s]} help?`,
+      body: `${reason && `It could not start:\n${reason}\n\n`}Installing runs this in a terminal here:\n${command}`,
+      choices: [...(reason ? [{ label: 'Try again', value: 'retry' }] : []), { label: 'Install', value: 'yes', kind: 'main' as const }],
+    })
+    if (answer === 'retry') return retry()
+    if (!answer) return
     if ((await runOnce(command, `Install ${serverNames[s]} help`)) === 0) await retry()
   }
   const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
@@ -43,7 +49,8 @@
       <button onclick={() => perform('problem')} title="Go to the next problem"><span class="errors">{status.errors ? count(status.errors, 'error') : ''}</span> {status.warnings ? count(status.warnings, 'warning') : ''}</button>
     {/if}
     {#if server && help}
-      {#if help.state === 'missing'}<button onclick={install}>Install {serverNames[server]} help</button>
+      {#if help.state === 'missing'}<button onclick={() => install()}>Install {serverNames[server]} help</button>
+      {:else if help.state === 'failed'}<button onclick={() => install(help.reason || 'It gave no reason.')}>{serverNames[server]} help did not start</button>
       {:else if help.state === 'stopped'}<button onclick={retry} title={help.reason}>{serverNames[server]} help stopped. Restart</button>
       {:else if help.state === 'starting'}<span>Starting {serverNames[server]} help</span>{/if}
     {/if}
